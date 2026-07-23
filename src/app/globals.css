@@ -1,26 +1,235 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ============================================================================
+   TraderForge design tokens
+   Tailwind v4 — theme is declared in CSS, there is no tailwind.config.js.
+   Every token below becomes a utility (e.g. `--color-gain` -> `text-gain`).
+   ========================================================================= */
+@theme {
+  /* --- Surfaces: deep navy-black, layered from darkest to lightest ------- */
+  /* Named `canvas`, not `base`: `text-base` is already Tailwind's font size. */
+  --color-canvas: #05070c; /* page background */
+  --color-surface: #0a0f18; /* cards, sidebar */
+  --color-elevated: #111926; /* hover states, popovers */
+  --color-border-subtle: #1a2434; /* hairlines */
+  --color-border-strong: #26344a; /* focus rings, active edges */
+
+  /* --- Text ------------------------------------------------------------- */
+  --color-ink: #e8eef7; /* primary copy */
+  --color-ink-muted: #8b9bb4; /* labels, secondary copy */
+  --color-ink-faint: #55647c; /* timestamps, disabled */
+
+  /* --- Semantic trading colors ------------------------------------------ */
+  --color-gain: #10b981; /* emerald — profit / long / up */
+  --color-gain-soft: #10b98126;
+  --color-loss: #f43f5e; /* rose — loss / short / down */
+  --color-loss-soft: #f43f5e26;
+  --color-gold: #e3b341; /* premium accents, PRO badges */
+  --color-gold-soft: #e3b34126;
+  --color-info: #3b82f6;
+  --color-warn: #f59e0b;
+
+  /* --- Breakpoints ------------------------------------------------------ */
+  /* Extra-small tier for dense trading rows on narrow phones. */
+  --breakpoint-xs: 26rem;
+
+  /* --- Typography ------------------------------------------------------- */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-numeric), ui-monospace, monospace;
+
+  /* --- Motion ----------------------------------------------------------- */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* --- Keyframe-backed animation utilities ------------------------------ */
+  --animate-fade-up: fade-up 0.5s var(--ease-out-expo) both;
+  --animate-fade-in: fade-in 0.4s ease-out both;
+  --animate-shimmer: shimmer 2s linear infinite;
+  --animate-pulse-ring: pulse-ring 2.4s var(--ease-out-expo) infinite;
+  --animate-ticker: ticker 40s linear infinite;
+  --animate-flash-gain: flash-gain 0.7s ease-out;
+  --animate-flash-loss: flash-loss 0.7s ease-out;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Skeleton / loading sweep across a card */
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+/* "Live" dot behind the market-status indicator */
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Price-change flash — applied for one beat when a quote updates */
+@keyframes flash-gain {
+  0% {
+    background-color: var(--color-gain-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes flash-loss {
+  0% {
+    background-color: var(--color-loss-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* ============================================================================
+   Base layer
+   ========================================================================= */
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    /* Subtle radial glows keep the dark canvas from reading as flat black. */
+    background-image:
+      radial-gradient(
+        60rem 40rem at 15% -10%,
+        color-mix(in oklab, var(--color-gain) 7%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        50rem 35rem at 95% 0%,
+        color-mix(in oklab, var(--color-gold) 5%, transparent),
+        transparent
+      );
+    background-attachment: fixed;
+  }
+
+  /* Numbers should never jitter as they tick. */
+  :where(table, .tabular) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: var(--color-gain-soft);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gain);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-border-subtle);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-border-strong);
+    background-clip: content-box;
+  }
+}
+
+/* ============================================================================
+   Reusable component classes
+   Kept small on purpose — anything with variants belongs in a React component.
+   ========================================================================= */
+@layer components {
+  /* Frosted panel used by cards, sidebar and the mobile nav bar. */
+  .panel {
+    background-color: color-mix(in oklab, var(--color-surface) 85%, transparent);
+    border: 1px solid var(--color-border-subtle);
+    backdrop-filter: blur(12px);
+  }
+
+  /* Card that lifts toward the cursor. */
+  .panel-interactive {
+    transition:
+      border-color 0.25s var(--ease-out-expo),
+      transform 0.25s var(--ease-out-expo),
+      box-shadow 0.25s var(--ease-out-expo);
+  }
+  .panel-interactive:hover {
+    border-color: var(--color-border-strong);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.8);
+  }
+
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--color-surface) 25%,
+      var(--color-elevated) 50%,
+      var(--color-surface) 75%
+    );
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+}
+
+/* Respect users who have asked the OS to reduce motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
