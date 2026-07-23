@@ -13,12 +13,17 @@ import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { UserTable } from "@/components/admin/user-table";
 import { ApprovalQueue } from "@/components/admin/approval-queue";
+import { ReferralAdmin } from "@/components/admin/referral-admin";
 import { requireAdmin } from "@/lib/admin/guard";
 import {
   computeAnalytics,
   listPendingManualRequests,
   listUsers,
 } from "@/lib/admin/queries";
+import {
+  listPartners,
+  listWithdrawals,
+} from "@/lib/referrals/admin-queries";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
@@ -32,9 +37,11 @@ export default async function AdminPage() {
   // this keeps a non-admin from ever rendering the console at all.
   const admin = await requireAdmin();
 
-  const [users, requests] = await Promise.all([
+  const [users, requests, partners, withdrawals] = await Promise.all([
     listUsers(),
     listPendingManualRequests(),
+    listPartners(),
+    listWithdrawals(),
   ]);
   const analytics = computeAnalytics(users, requests);
 
@@ -106,6 +113,10 @@ export default async function AdminPage() {
             />
             <ApprovalQueue requests={requests} />
           </Card>
+        </StaggerItem>
+
+        <StaggerItem>
+          <ReferralAdmin partners={partners} withdrawals={withdrawals} />
         </StaggerItem>
 
         <StaggerItem className="grid gap-4 xl:grid-cols-[2fr_1fr]">

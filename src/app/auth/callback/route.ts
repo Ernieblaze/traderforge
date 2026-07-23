@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/auth/paths";
+import {
+  REFERRAL_COOKIE,
+  attributeReferral,
+} from "@/lib/referrals/attribution";
 
 /**
  * OAuth landing route.
@@ -30,7 +34,7 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
     return NextResponse.redirect(
@@ -46,5 +50,23 @@ export async function GET(request: NextRequest) {
       ? origin
       : `https://${forwardedHost}`;
 
-  return NextResponse.redirect(`${base}${next}`);
+  const response = NextResponse.redirect(`${base}${next}`);
+
+  // Referral attribution. A `?ref=CODE` visit earlier dropped a cookie; this is
+  // the first moment we have both the code and a confirmed user id. It's
+  // first-touch and permanent, so running it on every sign-in is harmless —
+  // an already-attributed user is a no-op. Best-effort: a failure here must
+  // never block the login redirect.
+  const refCode = request.cookies.get(REFERRAL_COOKIE)?.value;
+  if (refCode && data.user) {
+    try {
+      await attributeReferral(data.user.id, refCode);
+    } catch (attributionError) {
+      console.error("[auth callback] referral attribution", attributionError);
+    }
+    // Clear it regardless — the attribution decision is now made.
+    response.cookies.set(REFERRAL_COOKIE, "", { maxAge: 0, path: "/" });
+  }
+
+  return response;
 }

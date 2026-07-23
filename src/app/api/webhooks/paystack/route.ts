@@ -10,6 +10,7 @@ import {
   isValidPlanCode,
   periodEndFor,
 } from "@/lib/billing/plans";
+import { accrueCommissionForPayment } from "@/lib/referrals/accrual";
 
 /**
  * Paystack webhook.
@@ -83,23 +84,28 @@ export async function POST(request: NextRequest) {
   const amountUsd = minorUnitsToUsd(data.amount);
   const paidAt = data.paid_at ?? new Date().toISOString();
 
-  const { error: paymentError } = await supabase.from("payments").upsert(
-    {
-      user_id: userId,
-      provider: "paystack",
-      provider_reference: data.reference,
-      status: "succeeded",
-      amount_minor: data.amount,
-      currency: data.currency,
-      fx_rate_to_usd: USD_TO_LOCAL_RATE,
-      amount_usd: amountUsd,
-      paid_at: paidAt,
-      raw: data as unknown as Record<string, unknown>,
-    },
-    { onConflict: "provider_reference" },
-  );
+  const { data: payment, error: paymentError } = await supabase
+    .from("payments")
+    .upsert(
+      {
+        user_id: userId,
+        provider: "paystack",
+        provider_reference: data.reference,
+        status: "succeeded",
+        amount_minor: data.amount,
+        currency: data.currency,
+        fx_rate_to_usd: USD_TO_LOCAL_RATE,
+        amount_usd: amountUsd,
+        paid_at: paidAt,
+        raw: data as unknown as Record<string, unknown>,
+      },
+      { onConflict: "provider_reference" },
+    )
+    // Need the row id to attach a referral commission to it.
+    .select("id")
+    .single();
 
-  if (paymentError) {
+  if (paymentError || !payment) {
     console.error("[paystack webhook] payment upsert", paymentError);
     // 500 here is correct: we want Paystack to retry, because the money moved
     // but we failed to record it.
@@ -127,6 +133,17 @@ export async function POST(request: NextRequest) {
     console.error("[paystack webhook] subscription upsert", subError);
     return NextResponse.json({ error: "Grant failed." }, { status: 500 });
   }
+
+  // Credit a referral partner if this payer was referred. Deliberately after
+  // the grant and non-fatal: the payment and subscription are the source of
+  // truth, and a commission-accrual hiccup must never make Paystack retry a
+  // charge we've already honored. The unique payment_id makes a later re-run
+  // safe to reconcile.
+  await accrueCommissionForPayment(supabase, {
+    paymentId: payment.id,
+    payerUserId: userId,
+    amountUsd,
+  });
 
   return NextResponse.json({ received: true, granted: planCode });
 }

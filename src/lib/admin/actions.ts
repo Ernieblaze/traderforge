@@ -10,6 +10,7 @@ import {
   periodEndFromDays,
 } from "@/lib/billing/plans";
 import { buildReference } from "@/lib/billing/paystack";
+import { accrueCommissionForPayment } from "@/lib/referrals/accrual";
 
 /**
  * Admin write paths.
@@ -78,25 +79,30 @@ export async function approveManualPayment(
   // 1. Ledger entry. Manual payments are already in USD, so the FX rate is 1
   //    and the minor-unit figure is cents — the same shape as a card payment,
   //    which keeps revenue reporting a single query.
-  const { error: paymentError } = await supabase.from("payments").insert({
-    user_id: request.user_id,
-    provider: "manual_usd",
-    provider_reference: `manual_${buildReference(request.user_id)}`,
-    status: "succeeded",
-    amount_minor: Math.round(approvedAmount * 100),
-    currency: "USD",
-    fx_rate_to_usd: 1,
-    amount_usd: approvedAmount,
-    paid_at: now.toISOString(),
-    raw: {
-      manual_request_id: requestId,
-      claimed_amount_usd: Number(request.claimed_amount_usd),
-      claimed_reference: request.claimed_reference,
-      granted_days: grantedDays,
-    },
-  });
+  const { data: payment, error: paymentError } = await supabase
+    .from("payments")
+    .insert({
+      user_id: request.user_id,
+      provider: "manual_usd",
+      provider_reference: `manual_${buildReference(request.user_id)}`,
+      status: "succeeded",
+      amount_minor: Math.round(approvedAmount * 100),
+      currency: "USD",
+      fx_rate_to_usd: 1,
+      amount_usd: approvedAmount,
+      paid_at: now.toISOString(),
+      raw: {
+        manual_request_id: requestId,
+        claimed_amount_usd: Number(request.claimed_amount_usd),
+        claimed_reference: request.claimed_reference,
+        granted_days: grantedDays,
+      },
+    })
+    // Need the id so a referral commission can point at this payment.
+    .select("id")
+    .single();
 
-  if (paymentError) {
+  if (paymentError || !payment) {
     console.error("[admin] manual payment insert", paymentError);
     return { error: "Could not record the payment.", message: null };
   }
@@ -122,6 +128,15 @@ export async function approveManualPayment(
     console.error("[admin] manual subscription upsert", subError);
     return { error: "Could not grant the subscription.", message: null };
   }
+
+  // A manual payment counts toward referral commissions exactly like a card
+  // payment — same function, so the two paths can't diverge. Non-fatal: a
+  // failure here shouldn't undo a grant the admin already approved.
+  await accrueCommissionForPayment(supabase, {
+    paymentId: payment.id,
+    payerUserId: request.user_id,
+    amountUsd: approvedAmount,
+  });
 
   // 3. Close the request.
   await supabase

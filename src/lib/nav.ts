@@ -6,6 +6,7 @@ import {
   Bell,
   CreditCard,
   Gauge,
+  Gift,
   Settings,
   ShieldCheck,
   type LucideIcon,
@@ -51,6 +52,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "Account",
     items: [
       { label: "Alerts", href: "/alerts", icon: Bell },
+      { label: "Referrals", href: "/referrals", icon: Gift },
       { label: "Billing", href: "/billing", icon: CreditCard },
       { label: "Settings", href: "/settings", icon: Settings },
       { label: "Admin", href: "/admin", icon: ShieldCheck, adminOnly: true },
