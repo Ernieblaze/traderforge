@@ -4,6 +4,13 @@
    TraderForge design tokens
    Tailwind v4 — theme is declared in CSS, there is no tailwind.config.js.
    Every token below becomes a utility (e.g. `--color-gain` -> `text-gain`).
+
+   THEMING: the @theme block holds the DARK values (the default). Light-mode
+   overrides live in the `:root[data-theme="light"]` block further down and
+   simply reassign the same CSS variables — so every utility that references a
+   token flips automatically, with no per-component work. `data-theme` is set
+   on <html> by an inline script before paint (see layout.tsx) to avoid a
+   flash of the wrong theme.
    ========================================================================= */
 @theme {
   /* --- Surfaces: deep navy-black, layered from darkest to lightest ------- */
@@ -29,6 +36,9 @@
   --color-info: #3b82f6;
   --color-warn: #f59e0b;
 
+  /* Panel lift shadow — a variable so it can soften in light mode. */
+  --shadow-panel: 0 12px 32px -12px rgb(0 0 0 / 0.8);
+
   /* --- Breakpoints ------------------------------------------------------ */
   /* Extra-small tier for dense trading rows on narrow phones. */
   --breakpoint-xs: 26rem;
@@ -49,8 +59,55 @@
   --animate-ticker: ticker 40s linear infinite;
   --animate-flash-gain: flash-gain 0.7s ease-out;
   --animate-flash-loss: flash-loss 0.7s ease-out;
+
+  /* Landing "alive" motion — slow and deliberate reads as premium. */
+  --animate-aurora: aurora 22s ease-in-out infinite;
+  --animate-aurora-slow: aurora 34s ease-in-out infinite reverse;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-gradient: gradient-shift 6s ease infinite;
+  --animate-glow: glow-pulse 3.5s ease-in-out infinite;
+  --animate-rise: rise 9s linear infinite;
+  --animate-spin-slow: spin 26s linear infinite;
 }
 
+/* ----------------------------------------------------------------------------
+   Light theme. Reassigns the same variables; utilities pick them up via var().
+   Plain (unlayered) rule so it always wins over @theme's layered :root output.
+   --------------------------------------------------------------------------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-canvas: #f4f6fb; /* soft cool off-white, not stark white */
+  --color-surface: #ffffff; /* cards pop against the canvas */
+  --color-elevated: #eef1f7; /* hover states */
+  --color-border-subtle: #e2e7f0; /* hairlines */
+  --color-border-strong: #cbd4e1; /* focus rings, active edges */
+
+  --color-ink: #0b1220; /* near-black, faint navy */
+  --color-ink-muted: #566175;
+  --color-ink-faint: #8892a4;
+
+  /* Semantic colors darkened just enough to stay legible on white. */
+  --color-gain: #059669;
+  --color-gain-soft: #0596691f;
+  --color-loss: #e11d48;
+  --color-loss-soft: #e11d481f;
+  --color-gold: #a16207;
+  --color-gold-soft: #a162071f;
+  --color-info: #2563eb;
+  --color-warn: #b45309;
+
+  /* Pure-black shadows are brutal on light — use a soft slate instead. */
+  --shadow-panel: 0 14px 34px -16px rgb(15 23 42 / 0.22);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* ============================================================================
+   Keyframes
+   ========================================================================= */
 @keyframes fade-up {
   from {
     opacity: 0;
@@ -124,12 +181,84 @@
   }
 }
 
+/* --- Landing motion --------------------------------------------------------
+   Drifting aurora blobs behind the hero. Slow, large-amplitude movement so it
+   feels ambient rather than busy. */
+@keyframes aurora {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(8%, -6%) scale(1.18);
+  }
+  66% {
+    transform: translate(-6%, 6%) scale(0.9);
+  }
+}
+
+/* Gentle bob for floating cards / orbs. */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-18px);
+  }
+}
+
+/* Animated gradient position — drives the shimmering headline. */
+@keyframes gradient-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Breathing glow behind the highlighted pricing card. */
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+/* Particles rising and fading — the "flying" elements. */
+@keyframes rise {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--rise-opacity, 0.5);
+  }
+  85% {
+    opacity: var(--rise-opacity, 0.5);
+  }
+  to {
+    transform: translateY(-140px);
+    opacity: 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ============================================================================
    Base layer
    ========================================================================= */
 @layer base {
   html {
-    color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -137,7 +266,8 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    /* Subtle radial glows keep the dark canvas from reading as flat black. */
+    /* Subtle radial glows keep the canvas from reading as flat. Works on both
+       themes — the token colors composite over whatever the canvas is. */
     background-image:
       radial-gradient(
         60rem 40rem at 15% -10%,
@@ -207,7 +337,7 @@
   .panel-interactive:hover {
     border-color: var(--color-border-strong);
     transform: translateY(-2px);
-    box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.8);
+    box-shadow: var(--shadow-panel);
   }
 
   .skeleton {
@@ -220,6 +350,33 @@
     background-size: 200% 100%;
     animation: var(--animate-shimmer);
   }
+
+  /* Animated gradient text — the shimmering hero headline. */
+  .text-shimmer {
+    background-image: linear-gradient(
+      110deg,
+      var(--color-gain),
+      #34d399,
+      var(--color-gold),
+      #34d399,
+      var(--color-gain)
+    );
+    background-size: 200% auto;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: var(--animate-gradient);
+  }
+}
+
+/* A theme change shouldn't strobe the whole page — ease the big surfaces.
+   Scoped to body/panels so interactive hovers stay snappy. */
+body,
+.panel {
+  transition:
+    background-color 0.4s ease,
+    border-color 0.4s ease,
+    color 0.4s ease;
 }
 
 /* Respect users who have asked the OS to reduce motion. */

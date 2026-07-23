@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { Hero } from "@/components/marketing/hero";
+import { MarketTicker } from "@/components/marketing/market-ticker";
 import { Features } from "@/components/marketing/features";
 import { Pricing } from "@/components/marketing/pricing";
 import { ReferralBand } from "@/components/marketing/referral-band";
@@ -43,6 +44,7 @@ export default async function LandingPage() {
 
       <main className="flex-1">
         <Hero isAuthed={isAuthed} />
+        <MarketTicker />
         <Features />
         <Pricing isAuthed={isAuthed} />
         <ReferralBand isAuthed={isAuthed} />

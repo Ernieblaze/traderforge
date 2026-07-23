@@ -40,11 +40,23 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#05070c",
-  colorScheme: "dark",
+  // Two entries so the browser UI (address bar) matches the active theme.
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#05070c" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f6fb" },
+  ],
   // Full-bleed on mobile so the bottom nav can sit in the safe area.
   viewportFit: "cover",
 };
+
+/**
+ * Runs before first paint to set the saved theme, preventing a flash of the
+ * wrong one. Dark is the default when nothing is stored. Kept tiny and
+ * dependency-free because it blocks rendering — it must be instant.
+ */
+const THEME_INIT = `
+(function(){try{var t=localStorage.getItem('tf-theme');if(t!=='light'&&t!=='dark'){t='dark';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();
+`;
 
 export default function RootLayout({
   children,
@@ -53,8 +65,14 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
+      // The init script sets data-theme before hydration; React would otherwise
+      // warn that the server markup (default) differs from the client.
+      suppressHydrationWarning
       className={`${inter.variable} ${mono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+      </head>
       <body className="min-h-full">{children}</body>
     </html>
   );

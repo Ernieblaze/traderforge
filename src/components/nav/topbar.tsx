@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Bell, Search } from "lucide-react";
 import { titleForPath } from "@/lib/nav";
 import { UserMenu } from "@/components/nav/user-menu";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { AppUser } from "@/lib/auth/user";
 
 /**
@@ -72,6 +73,8 @@ export function Topbar({
             </span>
           )}
         </Link>
+
+        <ThemeToggle />
 
         <div className="ml-1">
           <UserMenu user={user} />

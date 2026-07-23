@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 /**
  * Public marketing header.
@@ -42,6 +43,7 @@ export function SiteHeader({ isAuthed }: { isAuthed: boolean }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
           {isAuthed ? (
             <Button asChild variant="primary" size="sm">
               <Link href="/dashboard">

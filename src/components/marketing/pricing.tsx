@@ -121,6 +121,13 @@ function PriceCard({
           : "ring-1 ring-border-subtle",
       )}
     >
+      {/* Breathing glow marks the popular plan without shouting. */}
+      {plan.highlighted && (
+        <div
+          aria-hidden
+          className="animate-glow pointer-events-none absolute -inset-px -z-10 rounded-2xl bg-gold/20 blur-xl"
+        />
+      )}
       {plan.highlighted && (
         <span className="absolute -top-3 left-6 rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-canvas">
           Most popular

@@ -7,6 +7,7 @@ import { signInWithGoogle } from "@/lib/auth/actions";
 import { safeNextPath } from "@/lib/auth/paths";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -28,6 +29,10 @@ export default async function LoginPage({
   return (
     <main className="relative grid min-h-dvh place-items-center overflow-hidden px-5 py-10">
       <AmbientGlow />
+
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
 
       <div className="relative w-full max-w-sm animate-fade-up">
         <Link href="/" className="mb-8 flex items-center justify-center gap-2.5">
